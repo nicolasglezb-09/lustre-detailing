@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lustre Detailing</title>
+<meta name="description" content="Web de muestra de un taller de detailing: coche en 3D que gira, pasa de sucio a brillante y cambia de color.">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#e4e7e9;--ink:#14171a;--mute:#525a61;--line:#c3c9cd;--car:#1746a6;--on:#fff}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;font-stretch:118%;font-weight:700;line-height:1;letter-spacing:-.025em;text-wrap:balance}
+h1{font-size:clamp(38px,5.1vw,84px)}
+h2{font-size:clamp(32px,4.6vw,64px)}
+a{color:inherit}
+.pad{padding-inline:max(4vw,16px)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:8px 24px;background:var(--car);color:var(--on);font-weight:650;text-decoration:none;border-radius:4px;transition:background .5s,color .5s}
+.btn:hover{text-decoration:underline;text-underline-offset:4px}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+nav{display:flex;align-items:center;gap:28px;min-height:72px}
+nav b{font-size:22px;font-stretch:125%;font-weight:800;letter-spacing:-.02em;margin-right:auto}
+nav a:not(.btn){text-decoration:none;padding:10px 0}
+nav a:not(.btn):hover{text-decoration:underline;text-underline-offset:5px}
+@media(max-width:720px){nav .lk{display:none}}
+
+.hero{background:linear-gradient(#f1f3f4,#e9ecee 45%,#d3d8db 78%,var(--bg))}
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px 40px;padding-top:clamp(12px,2vw,28px)}
+.top p{margin:0 0 .6em;max-width:36ch;color:var(--mute)}
+.stage{position:relative;height:clamp(270px,min(calc(100svh - 420px),62vw + 70px),720px);overflow:hidden;--x:50%}
+.stage img,.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.stage img{object-fit:contain;transition:opacity .6s}
+.stage canvas{opacity:0;transition:opacity .6s;cursor:grab;touch-action:pan-y}
+.stage canvas{-webkit-mask-image:linear-gradient(#000 88%,transparent);mask-image:linear-gradient(#000 88%,transparent)}
+.stage canvas:active{cursor:grabbing}.stage canvas.wipe{cursor:ew-resize}
+.stage.live canvas{opacity:1}.stage.live img{opacity:0}
+.cutline{position:absolute;top:0;bottom:0;left:var(--x);width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 0 1px rgba(20,23,26,.18);pointer-events:none}
+.tag{position:absolute;top:12px;font-weight:650;font-size:15px;pointer-events:none;white-space:nowrap}
+.tag.a{right:calc(100% - var(--x) + 14px)}.tag.b{left:calc(var(--x) + 14px)}
+.wipebar{position:relative;margin-top:-26px;z-index:2}
+.wipebar input{appearance:none;-webkit-appearance:none;display:block;width:100%;height:52px;margin:0;background:none;cursor:ew-resize;touch-action:pan-y}
+/* el pulgar mide 52px: se compensa en JS para que quede justo bajo la línea */
+.wipebar input::-webkit-slider-thumb{-webkit-appearance:none;width:52px;height:52px;border-radius:50%;border:0;box-shadow:0 2px 10px rgba(20,23,26,.3);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 52' fill='none' stroke='%2314171a' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 18l-8 8 8 8M31 18l8 8-8 8'/%3E%3C/svg%3E")}
+.wipebar input::-moz-range-thumb{width:52px;height:52px;border-radius:50%;border:0;box-shadow:0 2px 10px rgba(20,23,26,.3);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 52' fill='none' stroke='%2314171a' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 18l-8 8 8 8M31 18l8 8-8 8'/%3E%3C/svg%3E")}
+.wipebar input:focus-visible{outline:none}.wipebar input:focus-visible::-webkit-slider-thumb{outline:3px solid var(--ink);outline-offset:3px}.wipebar input:focus-visible::-moz-range-thumb{outline:3px solid var(--ink);outline-offset:3px}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px 40px;padding-block:20px clamp(40px,5vw,72px)}
+.colors{border:0;margin:0;padding:0;max-width:100%}
+.colors legend{padding:0;margin-bottom:10px;color:var(--mute)}
+.colors legend b{color:var(--ink);font-weight:650}
+.sw{display:flex;gap:10px;width:382px;max-width:100%}
+.sw label{position:relative;flex:0 1 46px;aspect-ratio:1}
+.sw input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.sw span{display:block;width:100%;height:100%;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px rgba(20,23,26,.22);pointer-events:none;transition:box-shadow .2s}
+.sw input:checked+span{box-shadow:inset 0 0 0 1px rgba(20,23,26,.22),0 0 0 3px var(--bg),0 0 0 5px var(--ink)}
+.sw input:focus-visible+span{outline:3px solid var(--ink);outline-offset:7px}
+
+section{padding-block:clamp(56px,8vw,120px)}
+.serv{background:#f4f5f6}
+.serv header{display:flex;flex-wrap:wrap;gap:16px 48px;justify-content:space-between;align-items:end;margin-bottom:clamp(28px,4vw,56px)}
+header p{margin:0;max-width:42ch;color:var(--mute)}
+.list{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
+.list li{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr) 9em;gap:6px 32px;align-items:baseline;padding:22px 0;border-bottom:1px solid var(--line)}
+.list h3{font-size:clamp(21px,2vw,28px)}
+.list p{margin:0;color:var(--mute)}
+.list strong{font-size:clamp(19px,1.8vw,24px);font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+@media(max-width:720px){.list li{grid-template-columns:1fr auto}.list p{grid-column:1/-1;grid-row:2}}
+.how .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:32px clamp(24px,3vw,48px);margin:clamp(28px,4vw,56px) 0 0;padding:0;list-style:none;counter-reset:s}
+.how li{counter-increment:s;border-top:2px solid var(--ink);padding-top:16px}
+.how h3{font-size:22px;margin-bottom:10px}.how h3::before{content:counter(s) ". "}
+.how p{margin:0;color:var(--mute)}
+.end{background:var(--car);color:var(--on);transition:background .5s,color .5s}
+.end .g{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:40px clamp(32px,6vw,96px);align-items:end}
+@media(max-width:820px){.end .g{grid-template-columns:1fr}}
+.end .btn{background:var(--on);color:var(--car);margin-top:32px}
+.end dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:10px 24px}.end dt{font-weight:650}.end dd{margin:0}
+footer{display:flex;flex-wrap:wrap;gap:8px 32px;justify-content:space-between;padding-block:28px;font-size:15px;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div class="hero">
+ <nav class="pad"><b>Lustre</b><a class="lk" href="#servicios">Servicios</a><a class="lk" href="#proceso">Cómo trabajamos</a><a class="lk" href="#contacto">Contacto</a><a class="btn" href="#contacto">Pedir cita</a></nav>
+ <header class="top pad"><h1>Tu coche, como recién salido.</h1><p>Limpieza a fondo, pulido, cerámico y vinilos en Madrid. Mueve el tirador y mira la diferencia.</p></header>
+ <div class="stage" id="stage">
+  <img src="poster.webp" alt="Deportivo azul: una mitad limpia y brillante, la otra cubierta de polvo y barro">
+  <canvas id="c" tabindex="0" role="img" aria-label="Coche en 3D. Arrástralo o usa las flechas izquierda y derecha para girarlo."></canvas>
+  <div class="cutline"></div><span class="tag a">Brillante</span><span class="tag b">Sucio</span>
+ </div>
+ <div class="wipebar"><input id="wipe" type="range" min="0" max="100" step="0.1" value="50" aria-label="Cuánto del coche está limpio"></div>
+ <div class="ctl pad">
+  <fieldset class="colors"><legend>Cambia el color con vinilo: <b id="cname"></b></legend><div class="sw" id="sw"></div></fieldset>
+  <a class="btn" id="ask" href="#contacto">Pedir presupuesto</a>
+ </div>
+</div>
+
+<section class="serv pad" id="servicios">
+ <header><h2>Servicios y precios</h2><p>Precios para un coche mediano. Te confirmamos el final después de verlo, antes de empezar.</p></header>
+ <ul class="list" id="list"></ul>
+</section>
+
+<section class="how pad" id="proceso">
+ <h2>Cómo trabajamos</h2>
+ <ol class="g">
+  <li><h3>Revisión</h3><p>Miramos la pintura contigo y te enseñamos qué arañazos salen y cuáles no.</p></li>
+  <li><h3>Descontaminado</h3><p>Lavado a mano y arcilla para quitar alquitrán, resina y restos de freno.</p></li>
+  <li><h3>Pulido</h3><p>Quitamos marcas y remolinos por fases, midiendo el grosor de la pintura.</p></li>
+  <li><h3>Protección</h3><p>Cera, cerámico o vinilo, según el uso que le des al coche.</p></li>
+ </ol>
+</section>
+
+<section class="end pad" id="contacto"><div class="g">
+ <div><h2>Mándanos una foto de tu coche y te damos precio.</h2><a class="btn" id="wa" href="https://wa.me/34600000000">Escribir por WhatsApp</a></div>
+ <dl><dt>Taller</dt><dd>Calle Ejemplo 8, Madrid</dd><dt>Horario</dt><dd>Lunes a viernes, 9:00 a 19:00</dd><dt>Teléfono</dt><dd>600 000 000</dd></dl>
+</div></section>
+<footer class="pad"><span>Lustre Detailing, Madrid</span><span>Web de muestra: nombre, precios y datos son de ejemplo.</span></footer>
+
+<script>
+// [nombre, color, rugosidad, metalizado, barniz, texto encima]
+const COLORS=[["Azul cobalto","#1746a6",.34,.25,1,"#fff"],["Rojo lava","#b3131b",.34,.2,1,"#fff"],["Verde bosque","#1d4a36",.36,.3,1,"#fff"],["Gris tiza","#8d9499",.4,0,1,"#14171a"],["Blanco perla","#e9e8e3",.36,0,1,"#14171a"],["Cobre satinado","#a85f38",.36,.75,.25,"#fff"],["Negro mate","#2b2e31",.5,.1,0,"#fff"]];
+const $=i=>document.getElementById(i);
+$("list").innerHTML=[["Lavado a mano detallado","Exterior, llantas, cristales y aspirado.","60 €"],["Interior a fondo","Tapicería, cuero, plásticos y olores.","120 €"],["Pulido de una fase","Recupera el brillo y quita marcas ligeras.","220 €"],["Tratamiento cerámico","Pulido y capa que repele agua y suciedad hasta 3 años.","490 €"],["Vinilo completo","Cambio de color reversible, con garantía de 5 años.","desde 1.900 €"]].map(([a,b,c])=>`<li><h3>${a}</h3><p>${b}</p><strong>${c}</strong></li>`).join("");
+$("sw").innerHTML=COLORS.map(([n,c],i)=>`<label title="${n}"><input type="radio" name="color" value="${i}" aria-label="${n}"${i?"":" checked"}><span style="--c:${c}"></span></label>`).join("");
+const wa=t=>"https://wa.me/34600000000?text="+encodeURIComponent(t);
+function pick(i){const [n,c,,,,on]=COLORS[i],s=document.documentElement.style;s.setProperty("--car",c);s.setProperty("--on",on);$("cname").textContent=n;$("ask").href=wa(`Hola, quiero presupuesto para un vinilo ${n.toLowerCase()}.`);window.paintTo?.(i)}
+$("wa").href=wa("Hola, quiero presupuesto para mi coche. Te mando una foto.");
+$("sw").addEventListener("change",e=>pick(+e.target.value));pick(0);
+// línea y tirador: el centro del pulgar (52px) manda
+const wipe=$("wipe"),stage=$("stage");let split=.5;
+function setSplit(v){split=Math.min(1,Math.max(0,v));const w=stage.clientWidth;stage.style.setProperty("--x",split*100+"%");wipe.value=(split*w-26)/(w-52)*100;
+ stage.querySelector(".a").style.opacity=split*w>110?1:0;stage.querySelector(".b").style.opacity=(1-split)*w>80?1:0}
+wipe.addEventListener("input",()=>{const w=stage.clientWidth,v=+wipe.value;window.userWipe=true;setSplit(v<=0?0:v>=100?1:(26+v/100*(w-52))/w)});
+setSplit(.5);
+</script>
+<script type="module">
+// Coche 3D (modelo de Blender con las medidas de las fotos de referencia)
+import * as THREE from "three";
+import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+const canvas=$("c"),still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const toGLB=j=>{const bin=Uint8Array.from(atob(j.buffers[0].uri.split(",")[1]),c=>c.charCodeAt(0));delete j.buffers[0].uri;
+ let js=JSON.stringify(j);const enc=new TextEncoder();while(enc.encode(js).length%4)js+=" ";const jb=enc.encode(js),bl=(bin.length+3)&~3,out=new Uint8Array(28+jb.length+bl),v=new DataView(out.buffer);
+ v.setUint32(0,0x46546C67,true);v.setUint32(4,2,true);v.setUint32(8,out.length,true);v.setUint32(12,jb.length,true);v.setUint32(16,0x4E4F534A,true);out.set(jb,20);
+ v.setUint32(20+jb.length,bl,true);v.setUint32(24+jb.length,0x004E4942,true);out.set(bin,28+jb.length);return out.buffer};
+try{
+ const r=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});r.setPixelRatio(Math.min(devicePixelRatio,1.75));
+ r.toneMapping=THREE.NeutralToneMapping;r.toneMappingExposure=1;
+ // plató para los reflejos: paredes claras, franja oscura a media altura (dibuja la línea de cintura) y focos largos en el techo
+ const room=new THREE.Scene(),B=(w,h,d,x,y,z,k)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({color:new THREE.Color(k,k*1.01,k*1.03)}));m.position.set(x,y,z);room.add(m)};
+ const HX=7,HZ=6,HY=4.6,CY=.7;
+ B(14,.1,12,0,-.05,0,.34);B(14,.1,12,0,HY+.05,0,.30);
+ for(const s of [1,-1]){B(14,HY,.1,0,HY/2,s*(HZ+.05),.62);B(.1,HY,12,s*(HX+.05),HY/2,0,.36);
+  B(14,1.0,.04,0,.62,s*HZ,.05);B(.04,1.0,12,s*HX,.62,0,.05);
+  B(10,1.0,.04,0,2.9,s*HZ,1.5);B(.04,.7,4,s*HX,2.8,0,1);
+  B(9,.04,.35,0,HY,s*3.1,3);for(const x of [-6.2,6.2])B(.7,HY,.05,x,HY/2,s*HZ,.05)}
+ B(9.5,.04,1.3,0,HY,0,1.5);
+ const cr=new THREE.WebGLCubeRenderTarget(512,{type:THREE.HalfFloatType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});
+ const cc=new THREE.CubeCamera(.1,30,cr);cc.position.y=CY;cc.update(r,room);
+ const scene=new THREE.Scene();scene.environment=new THREE.PMREMGenerator(r).fromCubemap(cr.texture).texture;
+ const key=new THREE.DirectionalLight(0xffffff,.9);key.position.set(2,5,3);scene.add(key);
+ const cam=new THREE.PerspectiveCamera(24,2,.5,60),pivot=new THREE.Group();scene.add(pivot);
+ const U={uSplit:{value:0},uInv:{value:new THREE.Matrix4()},uW:{value:1}};
+ const size=()=>{const w=stage.clientWidth,h=stage.clientHeight,a=w/h;r.setSize(w,h,false);cam.aspect=a;
+  const t=Math.tan(cam.fov*Math.PI/360),d=Math.max(2.5/(t*a)+1.1,.74/t+2.2);cam.position.set(0,.62+d*.115,d);cam.lookAt(0,.56,0);cam.updateProjectionMatrix();U.uW.value=canvas.width;setSplit(split)};
+ // suciedad: polvo por todo, más carga abajo y detrás de las ruedas; pegada al coche (gira con él) y solo a la derecha de la línea
+ const GL=`varying vec3 vCar;uniform float uSplit,uW;
+ float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+ float ns(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+ float fb(vec3 p){return ns(p)*.5+ns(p*2.1+3.)*.27+ns(p*4.3+7.)*.15+ns(p*9.1)*.08;}
+ vec2 dirt(){if(gl_FragCoord.x/uW<uSplit)return vec2(0.);vec3 p=vCar+20.;float n=fb(p*3.2),s=fb(vec3(p.x*9.,p.y*1.3,p.z*9.)),g=ns(p*46.);
+  float low=smoothstep(.95,.16,vCar.y),w=max(smoothstep(1.0,.1,length((vCar.xy-vec2(.72,.22))*vec2(.9,1.3))),smoothstep(.95,.1,length((vCar.xy-vec2(-1.8,.25))*vec2(.9,1.2))));
+  float dust=.50+.26*(n-.5)+.16*smoothstep(.4,.8,s)+.14*low+.10*(g-.5),mud=smoothstep(.66,1.02,low*.56+w*.42+n*.34+g*.12+s*.08);
+  return vec2(clamp(max(dust,mud),0.,.97),mud);}`;
+ // cada punto refleja el plató desde su sitio (si no, los paneles planos salen de un solo color)
+ const patch=sh=>{Object.assign(sh.uniforms,U);
+  sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vWP,vCar;uniform mat4 uInv;").replace("#include <project_vertex>","#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;vCar=(uInv*vec4(vWP,1.)).xyz;");
+  sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nvarying vec3 vWP;\n"+GL)
+   .replace("#include <envmap_physical_pars_fragment>",THREE.ShaderChunk.envmap_physical_pars_fragment.replace("reflectVec = inverseTransformDirection( reflectVec, viewMatrix );",
+    `reflectVec=inverseTransformDirection(reflectVec,viewMatrix);vec3 pa=(vec3(${HX}.,${HY},${HZ}.)-vWP)/reflectVec,pb=(vec3(-${HX}.,0.,-${HZ}.)-vWP)/reflectVec,pm=max(pa,pb);reflectVec=vWP+reflectVec*min(min(pm.x,pm.y),pm.z)-vec3(0.,${CY},0.);`))
+   .replace("#include <metalnessmap_fragment>",`#include <metalnessmap_fragment>
+    vec2 dd=dirt();diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.36,.325,.27),vec3(.125,.088,.056),dd.y)*(.86+.28*ns(vCar*60.+9.)),dd.x);diffuseColor.a=mix(diffuseColor.a,.92,dd.x);roughnessFactor=mix(roughnessFactor,.95,min(1.,dd.x*1.5));metalnessFactor*=1.-dd.x;`)
+   .replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\ntotalEmissiveRadiance*=1.-dd.x;")
+   .replace("#include <lights_physical_fragment>","#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat*=1.-min(1.,dd.x*1.7);\n#endif")};
+ const C=(c,ro,me=0,cc=0,x={})=>({color:c,roughness:ro,metalness:me,clearcoat:cc,clearcoatRoughness:.03,...x});
+ const P={Paint:C(0x1746a6,.34,.25,1),Gloss:C(0x070708,.16,0,0,{specularIntensity:.35,envMapIntensity:.6}),Black:C(0x2e3033,.5),Gap:C(0x030303,.9,0,0,{envMapIntensity:.3}),Glass:C(0x0c0f11,.09,0,0,{transparent:true,opacity:.66,specularIntensity:.5,envMapIntensity:.6}),HGlass:C(0x0a0b0c,.03,0,1,{transparent:true,opacity:.18}),
+  Lens:C(0xc9ccd0,.15,0,1),Red:C(0x8c0a10,.18,0,1,{emissive:0x5a0206}),Metal:C(0x9a9da1,.28,1),Chrome:C(0xeeeff0,.14,.8,0,{envMapIntensity:1.5}),Alloy:C(0xe2e4e6,.32,.5,0,{envMapIntensity:1.6}),Tyre:C(0x1a1a1c,.75),Disc:C(0xb0b2b5,.4,.5,0,{envMapIntensity:1.8}),Light:C(0xffffff,.4,0,0,{emissive:0xffffff,emissiveIntensity:1.1}),Tan:C(0x9a6c40,.65),Inner:C(0x131415,.85)};
+ let paint,goal=null;window.paintTo=i=>{goal=COLORS[i]};
+ let angle=-.62,vel=0,down=null,mode="",visible=true;
+ new ResizeObserver(size).observe(stage);size();new IntersectionObserver(e=>{visible=e[0].isIntersecting}).observe(stage);
+ const near=e=>Math.abs(e.clientX-stage.getBoundingClientRect().left-split*stage.clientWidth)<22;
+ canvas.addEventListener("pointerdown",e=>{down=e.clientX;vel=0;mode=near(e)?"wipe":"spin";canvas.setPointerCapture(e.pointerId)});
+ canvas.addEventListener("pointermove",e=>{canvas.classList.toggle("wipe",mode?mode==="wipe":near(e));if(down===null)return;
+  if(mode==="wipe"){window.userWipe=true;setSplit((e.clientX-stage.getBoundingClientRect().left)/stage.clientWidth);return}
+  const d=(e.clientX-down)/Math.min(stage.clientWidth,1100)*4;down=e.clientX;angle+=d;vel=d});
+ const up=()=>{down=null;mode=""};canvas.addEventListener("pointerup",up);canvas.addEventListener("pointercancel",up);
+ canvas.addEventListener("keydown",e=>{if(e.key==="ArrowLeft"||e.key==="ArrowRight"){vel=e.key==="ArrowLeft"?-.07:.07;e.preventDefault()}});
+ fetch("car.json").then(x=>x.json()).then(j=>new GLTFLoader().parse(toGLB(j),"",g=>{
+  const half=[];g.scene.traverse(o=>{if(!o.isMesh)return;const n=o.material.name;
+   if(n==="ShadowFloor"){o.material=new THREE.MeshBasicMaterial({map:o.material.map,transparent:true,depthWrite:false,color:0x14171a});o.position.y+=.002;o.renderOrder=-1;return}
+   const m=o.material=new THREE.MeshPhysicalMaterial({...P[n],vertexColors:true});m.onBeforeCompile=patch;if(m.transparent){m.depthWrite=false;o.renderOrder=1}if(n==="Paint")paint=m;
+   if(o.name.startsWith("S_"))half.push(o)});
+  const mirror=new THREE.Group();mirror.scale.z=-1;g.scene.updateMatrixWorld(true);                       // la otra mitad es la misma malla en espejo
+  for(const o of half){const c=o.clone();c.applyMatrix4(o.parent.matrixWorld);mirror.add(c)}
+  pivot.add(g.scene,mirror);
+  const a=COLORS[+document.querySelector("[name=color]:checked").value];goal=a;const tc=new THREE.Color();
+  const clock=new THREE.Clock();let first=true,nf=0,tf=0,intro=still?1:0;
+  const loop=()=>{requestAnimationFrame(loop);const raw=clock.getDelta(),dt=Math.min(raw,.05);if(!visible&&!first)return;
+   // si el móvil va justo (menos de ~45 fps), baja la resolución del 3D en vez de ir a tirones
+   if(raw<.4){nf++;tf+=raw}if(nf===40){if(tf/nf>.022&&r.getPixelRatio()>.8){r.setPixelRatio(Math.max(.8,r.getPixelRatio()*.75));size()}nf=tf=0}
+   if(intro<1&&!window.userWipe){intro=Math.min(1,intro+dt/2.2);const e=1-Math.pow(1-intro,3);setSplit(.04+.48*e)}
+   if(down===null){vel*=.93;angle+=vel+(still?0:dt*.16)}
+   if(goal){const k=first?1:1-Math.exp(-dt*7);paint.color.lerp(tc.set(goal[1]),k);paint.roughness+=(goal[2]-paint.roughness)*k;paint.metalness+=(goal[3]-paint.metalness)*k;paint.clearcoat=Math.max(.001,paint.clearcoat+(goal[4]-paint.clearcoat)*k)}
+   pivot.rotation.y=angle;pivot.updateMatrixWorld();U.uInv.value.copy(pivot.matrixWorld).invert();U.uSplit.value=split;U.uW.value=canvas.width;
+   r.render(scene,cam);if(first){first=false;stage.classList.add("live")}};
+  loop();
+ },()=>{})).catch(()=>{});
+}catch(e){}
+</script>
+</body>
+</html>
